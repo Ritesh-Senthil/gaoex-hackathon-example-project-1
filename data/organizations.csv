@@ -1,0 +1,7 @@
+name,accepts,does_not_accept,offers_pickup,pickup_rules,drop_off_address,contact
+Hope Food Pantry,"canned goods, non-perishable food, hygiene items, baby formula","perishables, appliances, furniture, clothing",no,,123 Main St,(555) 123-4567
+Habitat ReStore,"furniture, appliances, building materials, tools, cabinets, doors, windows","clothing, food, mattresses, box springs, cribs",yes,Large items only; must be functional and in good condition,456 Oak Ave,(555) 234-5678
+Goodwill Thrift Store,"clothing, shoes, accessories, small household items, books, toys, games","large appliances, mattresses, food, hazardous materials",no,,789 Pine Rd,(555) 345-6789
+City Animal Shelter,"pet supplies, blankets, towels, pet food, toys, leashes, collars","used pet beds, medication, clothing, furniture",no,,321 Elm St,(555) 456-7890
+TechRecycle Hub,"computers, monitors, phones, tablets, printers, keyboards, mice, cables","appliances, batteries, CRT monitors, televisions",yes,Bulk orders only (10+ items); no CRT monitors,654 Tech Blvd,(555) 567-8901
+Textile Recycle Center,"clothing, fabric, shoes, linens, accessories, curtains, blankets","furniture, appliances, electronics, food",yes,Minimum 50 pounds; items can be worn or torn,987 Fabric Lane,(555) 678-9012

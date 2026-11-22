@@ -1,0 +1,277 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Donation Matcher - Find Where to Donate Your Items</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <div class="container">
+    <!-- Header -->
+    <header>
+      <h1>🎁 Donation Matcher</h1>
+      <p class="tagline">Find the perfect organization for your donation</p>
+    </header>
+
+    <!-- Main Form -->
+    <main>
+      <form id="donationForm">
+        <div class="form-group">
+          <label for="itemDescription">What would you like to donate?</label>
+          <textarea 
+            id="itemDescription" 
+            name="description" 
+            rows="4" 
+            placeholder="e.g., working mini-fridge, clean, 3 years old"
+            required
+            minlength="5"
+            maxlength="500"
+          ></textarea>
+          <div class="char-counter">
+            <span id="charCount">0</span>/500 characters
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label>Can you transport it?</label>
+          <div class="radio-group">
+            <label class="radio-label">
+              <input type="radio" name="transport" value="dropoff" checked>
+              <span>I can drop it off</span>
+            </label>
+            <label class="radio-label">
+              <input type="radio" name="transport" value="pickup">
+              <span>I need pickup</span>
+            </label>
+          </div>
+        </div>
+
+        <button type="submit" id="submitBtn" class="btn-primary">
+          Find Matches
+        </button>
+      </form>
+
+      <!-- Loading State -->
+      <div id="loadingState" class="loading-state hidden">
+        <div class="spinner"></div>
+        <p>Searching organizations... This may take a few seconds.</p>
+      </div>
+
+      <!-- Results Container -->
+      <div id="resultsContainer" class="results-container hidden">
+        <!-- Results will be dynamically inserted here -->
+      </div>
+    </main>
+
+    <!-- Footer -->
+    <footer>
+      <p>Powered by Amazon Bedrock • Built for hackathons</p>
+    </footer>
+  </div>
+
+  <script>
+    // DOM elements
+    const form = document.getElementById('donationForm');
+    const textarea = document.getElementById('itemDescription');
+    const charCount = document.getElementById('charCount');
+    const submitBtn = document.getElementById('submitBtn');
+    const loadingState = document.getElementById('loadingState');
+    const resultsContainer = document.getElementById('resultsContainer');
+
+    // Character counter
+    textarea.addEventListener('input', () => {
+      const count = textarea.value.length;
+      charCount.textContent = count;
+      
+      // Visual feedback for character limit
+      if (count > 450) {
+        charCount.style.color = '#ef4444';
+      } else {
+        charCount.style.color = '#6b7280';
+      }
+    });
+
+    // Form submission
+    form.addEventListener('submit', async (e) => {
+      e.preventDefault();
+
+      // Get form values
+      const description = textarea.value.trim();
+      const needsPickup = document.querySelector('input[name="transport"]:checked').value === 'pickup';
+
+      // Validation
+      if (description.length < 5) {
+        showError('Please describe your item (at least 5 characters)');
+        return;
+      }
+
+      if (description.length > 500) {
+        showError('Description is too long (maximum 500 characters)');
+        return;
+      }
+
+      // Show loading state
+      showLoading();
+
+      try {
+        // Make API request
+        const response = await fetch('/api/match', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json'
+          },
+          body: JSON.stringify({
+            description: description,
+            needsPickup: needsPickup
+          })
+        });
+
+        const data = await response.json();
+
+        // Hide loading state
+        hideLoading();
+
+        // Handle response
+        if (!response.ok || !data.success) {
+          showError(data.error || 'Something went wrong. Please try again.');
+          return;
+        }
+
+        // Display results
+        displayResults(data.matches, data.noMatchReason);
+
+      } catch (error) {
+        hideLoading();
+        console.error('Request failed:', error);
+        showError('Network error. Please check your connection and try again.');
+      }
+    });
+
+    /**
+     * Show loading state
+     */
+    function showLoading() {
+      submitBtn.disabled = true;
+      submitBtn.textContent = 'Searching...';
+      loadingState.classList.remove('hidden');
+      resultsContainer.classList.add('hidden');
+    }
+
+    /**
+     * Hide loading state
+     */
+    function hideLoading() {
+      submitBtn.disabled = false;
+      submitBtn.textContent = 'Find Matches';
+      loadingState.classList.add('hidden');
+    }
+
+    /**
+     * Display results
+     */
+    function displayResults(matches, noMatchReason) {
+      // Clear previous results
+      resultsContainer.innerHTML = '';
+      resultsContainer.classList.remove('hidden');
+
+      // No matches case
+      if (!matches || matches.length === 0) {
+        const noMatchDiv = document.createElement('div');
+        noMatchDiv.className = 'no-match';
+        
+        const icon = document.createElement('div');
+        icon.className = 'no-match-icon';
+        icon.textContent = '❌';
+        
+        const title = document.createElement('h3');
+        title.textContent = 'No matches found';
+        
+        const reason = document.createElement('p');
+        reason.textContent = noMatchReason || 'We couldn\'t find any organizations that accept this item. Consider contacting your local waste management or specialized recyclers.';
+        
+        noMatchDiv.appendChild(icon);
+        noMatchDiv.appendChild(title);
+        noMatchDiv.appendChild(reason);
+        resultsContainer.appendChild(noMatchDiv);
+        return;
+      }
+
+      // Success header
+      const header = document.createElement('div');
+      header.className = 'results-header';
+      header.innerHTML = `<h3>✓ We found ${matches.length} match${matches.length > 1 ? 'es' : ''} for you!</h3>`;
+      resultsContainer.appendChild(header);
+
+      // Display each match
+      matches.forEach((match, index) => {
+        const matchCard = document.createElement('div');
+        matchCard.className = 'match-card';
+        
+        // Organization name
+        const orgName = document.createElement('h4');
+        orgName.className = 'org-name';
+        orgName.textContent = `📦 ${match.name}`;
+        
+        // Reason section
+        const reasonSection = document.createElement('div');
+        reasonSection.className = 'match-section';
+        
+        const reasonLabel = document.createElement('strong');
+        reasonLabel.textContent = 'Why they\'ll take it:';
+        
+        const reasonText = document.createElement('p');
+        reasonText.textContent = match.reason;
+        
+        reasonSection.appendChild(reasonLabel);
+        reasonSection.appendChild(reasonText);
+        
+        // How-to section
+        const howSection = document.createElement('div');
+        howSection.className = 'match-section';
+        
+        const howLabel = document.createElement('strong');
+        howLabel.textContent = 'How to donate:';
+        
+        const howText = document.createElement('p');
+        howText.textContent = match.how;
+        
+        howSection.appendChild(howLabel);
+        howSection.appendChild(howText);
+        
+        // Assemble card
+        matchCard.appendChild(orgName);
+        matchCard.appendChild(reasonSection);
+        matchCard.appendChild(howSection);
+        
+        resultsContainer.appendChild(matchCard);
+      });
+
+      // Scroll to results
+      resultsContainer.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    }
+
+    /**
+     * Show error message
+     */
+    function showError(message) {
+      resultsContainer.innerHTML = '';
+      resultsContainer.classList.remove('hidden');
+      
+      const errorDiv = document.createElement('div');
+      errorDiv.className = 'error-message';
+      
+      const icon = document.createElement('span');
+      icon.className = 'error-icon';
+      icon.textContent = '⚠️';
+      
+      const text = document.createElement('p');
+      text.textContent = message;
+      
+      errorDiv.appendChild(icon);
+      errorDiv.appendChild(text);
+      resultsContainer.appendChild(errorDiv);
+    }
+  </script>
+</body>
+</html>
